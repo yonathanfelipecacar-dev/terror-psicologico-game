@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>La Casa Que Observa</title>
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  background:black;
+  font-family:monospace;
+  color:white;
+}
+#game{
+  width:100vw;
+  height:100vh;
+  position:relative;
+  background:radial-gradient(circle at center,#111 0%,#000 80%);
+  cursor:none;
+}
+#flashlight{
+  position:absolute;
+  width:350px;
+  height:350px;
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,200,0.4) 0%,rgba(0,0,0,0.95) 70%);
+  transform:translate(-50%,-50%);
+}
+#entity{
+  position:absolute;
+  width:120px;
+  height:260px;
+  background:linear-gradient(black,#111);
+  filter:blur(10px);
+  display:none;
+}
+.door{
+  position:absolute;
+  width:100px;
+  height:200px;
+  background:#222;
+}
+#ui{
+  position:absolute;
+  top:10px;
+  left:10px;
+}
+.glitch{
+  animation:glitch 0.15s infinite;
+}
+@keyframes glitch{
+  0%{filter:contrast(200%) blur(2px);}
+  50%{filter:hue-rotate(90deg);}
+  100%{filter:none;}
+}
+.blink{
+  animation:blink 0.2s forwards;
+}
+@keyframes blink{
+  0%{background:black;}
+  100%{background:radial-gradient(circle at center,#111 0%,#000 80%);}
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="flashlight"></div>
+  <div id="entity"></div>
+  <div class="door" id="door1" style="left:20%; top:40%;"></div>
+  <div class="door" id="door2" style="left:70%; top:30%;"></div>
+  <div id="ui">
+    🔦 Batería: <span id="battery">100</span>%<br>
+    🧠 Miedo: <span id="fear">0</span>%<br>
+    WASD mover | F linterna | B parpadear | Shift correr
+  </div>
+</div>
+
+<script>
+const flashlight=document.getElementById("flashlight");
+const entity=document.getElementById("entity");
+const batteryEl=document.getElementById("battery");
+const fearEl=document.getElementById("fear");
+const game=document.getElementById("game");
+const doors=document.querySelectorAll(".door");
+
+let battery=100;
+let fear=0;
+let flashlightOn=true;
+let entityActive=false;
+let lookingAtEntity=false;
+let playerX=window.innerWidth/2;
+let playerY=window.innerHeight/2;
+
+document.addEventListener("mousemove",e=>{
+  flashlight.style.left=e.clientX+"px";
+  flashlight.style.top=e.clientY+"px";
+
+  if(entityActive){
+    const rect=entity.getBoundingClientRect();
+    lookingAtEntity=(
+      e.clientX>rect.left &&
+      e.clientX<rect.right &&
+      e.clientY>rect.top &&
+      e.clientY<rect.bottom
+    );
+  }
+});
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="f"){
+    flashlightOn=!flashlightOn;
+    flashlight.style.display=flashlightOn?"block":"none";
+  }
+
+  if(e.key==="b"){
+    blink();
+  }
+
+  if(e.key==="w") playerY-=10;
+  if(e.key==="s") playerY+=10;
+  if(e.key==="a") playerX-=10;
+  if(e.key==="d") playerX+=10;
+
+  if(e.key==="Shift") playerY-=20;
+});
+
+function blink(){
+  game.classList.add("blink");
+  setTimeout(()=>{
+    game.classList.remove("blink");
+    randomBlinkEvent();
+  },150);
+}
+
+function randomBlinkEvent(){
+  if(Math.random()<0.5){
+    moveDoors();
+  }else{
+    spawnEntity();
+  }
+}
+
+function moveDoors(){
+  doors.forEach(d=>{
+    d.style.left=Math.random()*80+"%";
+    d.style.top=Math.random()*60+"%";
+  });
+}
+
+function spawnEntity(){
+  entityActive=true;
+  entity.style.display="block";
+  entity.style.left=Math.random()*80+"%";
+  entity.style.top=Math.random()*60+"%";
+}
+
+function update(){
+  if(flashlightOn && battery>0){
+    battery-=0.05;
+  }
+
+  if(!flashlightOn){
+    fear+=0.05;
+  }
+
+  if(entityActive && !lookingAtEntity){
+    entity.style.left=(entity.offsetLeft+(Math.random()*6-3))+"px";
+    entity.style.top=(entity.offsetTop+(Math.random()*6-3))+"px";
+    fear+=0.1;
+  }
+
+  if(entityActive && lookingAtEntity){
+    fear+=0.2;
+  }
+
+  if(fear>60){
+    game.classList.add("glitch");
+  }
+
+  if(fear>=100){
+    jumpscare();
+  }
+
+  batteryEl.textContent=Math.floor(battery);
+  fearEl.textContent=Math.floor(fear);
+
+  requestAnimationFrame(update);
+}
+
+function jumpscare(){
+  alert("La figura te alcanza. Despiertas otra vez en la casa...");
+  fear=0;
+  battery=100;
+  entityActive=false;
+  entity.style.display="none";
+  game.classList.remove("glitch");
+}
+
+update();
+</script>
+</body>
+</html>
